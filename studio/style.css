@@ -183,8 +183,22 @@ form {
   border: 0;
   outline: 0;
   margin: 0;
-  flex: 1;
+  flex: 1 1 0;
+  width: 0;
   min-width: 0;
+  min-height: 44px;
+  background: transparent;
+}
+.composer input::placeholder {
+  color: #637770;
+  opacity: 1;
+}
+.composer > button {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  margin: 0;
+  padding: 0;
 }
 .suggest {
   justify-content: center;
