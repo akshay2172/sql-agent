@@ -1,9 +1,9 @@
 name: SQL Agent
 on:
   push:
-    paths: ['src/**', 'studio/**', 'package.json', 'Dockerfile', '.github/workflows/studio.yml']
+    paths: ['src/**', 'studio/**', 'package*.json', 'Dockerfile', '.github/workflows/studio.yml']
   pull_request:
-    paths: ['src/**', 'studio/**', 'package.json', 'Dockerfile', '.github/workflows/studio.yml']
+    paths: ['src/**', 'studio/**', 'package*.json', 'Dockerfile', '.github/workflows/studio.yml']
 permissions:
   contents: read
 jobs:
@@ -15,7 +15,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: studio/package-lock.json
+          cache-dependency-path: package-lock.json
       - run: npm run setup
       - run: npm test
       - run: npm run build

@@ -4,7 +4,7 @@ Run SQL Agent from the repository root. The web server imports shared code in `s
 
 ## Existing installs
 
-Keep the same Supabase project and STUDIO_KEY. Apply only [002](supabase/migrations/202612290002_sources.sql) in Supabase SQL Editor. This adds MySQL and BigQuery to the allowed source types and an optional assumptions field for history. It preserves existing rows. Run `npm run setup` and `npm run prod` from the root. The original source types can run before this migration, but assumptions will not be saved.
+Keep the same Supabase project and STUDIO_KEY. If you have only run migration 001, apply [002](supabase/migrations/202612290002_sources.sql) in Supabase SQL Editor. This adds MySQL and BigQuery to the allowed source types and an optional assumptions field for history. It preserves existing rows. Run `npm run setup` and `npm run prod` from the root. The original source types can run before this migration, but assumptions will not be saved.
 
 ## Local setup on Windows
 
@@ -38,7 +38,7 @@ Use credentials restricted to reading the intended reporting tables. Set comma-s
 - Source credentials and uploaded rows are encrypted on the server before storage in Supabase. Questions, assumptions, SQL and timings persist under per-user row policies. Dashboard pins save queries, not result snapshots. The interface shows the latest 500 questions per source. Removing a source cascades to its history.
 - The model receives the question, assumptions, rejected SQL on retries, up to four recent question/SQL pairs and up to twelve tables ranked by keyword overlap. Result rows and connection secrets are excluded from the model request. This version uses lexical retrieval, not vector embeddings. Avoid sensitive questions and SQL literals.
 - Only a subset of SELECT is accepted. Use simple joins on PostgreSQL, basic aggregates and direct column references. Charts support two-column nonnegative measures with 2–30 rows. CSV exports the displayed rows (up to 200). Use the read-only database role even with query checks.
-- Local prototype. Review database privileges, resource limits, network access, quotas and privacy before hosting. Slack remains a separate optional integration in the original code.
+- Local prototype. Review database privileges, resource limits, network access, quotas and privacy before hosting.
 
 ## Checks
 
