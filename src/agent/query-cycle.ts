@@ -1,4 +1,4 @@
-// Shared by the original DataQuestionAgent and the authenticated web API.
+// Query correction and response parsing for the authenticated web API.
 // All state belongs to one question. The caller supplies the source and model.
 interface Step {
   query: string;
