@@ -1,0 +1,6 @@
+.env*
+**/.env*
+.git
+studio
+node_modules
+dist
