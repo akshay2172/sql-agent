@@ -94,8 +94,8 @@ function App() {
           </h2>
           {!auth ? (
             <p>
-              Configure Supabase and STUDIO_KEY in .env, apply the
-              migration and restart the server. See README.md.
+              Configure Supabase and STUDIO_KEY in studio/.env, apply the
+              migration and restart the server. See studio/README.md.
             </p>
           ) : (
             <>

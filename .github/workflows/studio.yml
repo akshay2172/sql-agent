@@ -1,16 +1,24 @@
 name: Studio
-on: [push, pull_request]
+on:
+  push:
+    paths: ['studio/**', 'package.json', 'Dockerfile', '.github/workflows/studio.yml']
+  pull_request:
+    paths: ['studio/**', 'package.json', 'Dockerfile', '.github/workflows/studio.yml']
 permissions:
   contents: read
 jobs:
   check:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: studio
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
+          cache-dependency-path: studio/package-lock.json
       - run: npm ci
       - run: npm test
       - run: npm run build

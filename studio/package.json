@@ -1,0 +1,27 @@
+{
+  "name": "sql-agent-studio",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "vite build",
+    "start": "node --env-file-if-exists=.env server.js",
+    "prod": "npm run build && npm start",
+    "test": "node --test",
+    "benchmark": "node --env-file-if-exists=.env benchmark.js"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.99.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "lucide-react": "^0.545.0",
+    "pg": "^8.16.0",
+    "pgsql-ast-parser": "^12.0.2",
+    "papaparse": "^5.5.3",
+    "exceljs": "^4.4.0",
+    "express": "^5.1.0",
+    "vite": "^7.1.0"
+  }
+}
