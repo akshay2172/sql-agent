@@ -180,6 +180,7 @@ function Workspace({ session }) {
     [error, notice] = state(""),
     [modal, open] = state(""),
     [kind, choose] = state("Sample"),
+    [assumptions, revise] = state(""),
     [sql, edit] = state("");
   const source = sources.find((s) => s.id === id);
   async function api(action, params = {}) {
@@ -215,6 +216,7 @@ function Workspace({ session }) {
     show(null);
     ask("");
     edit("");
+    revise("");
     change(crypto.randomUUID());
     view("Explore");
   }
@@ -245,17 +247,25 @@ function Workspace({ session }) {
     await work(async () => {
       let params = { kind, name: name || "Sample sales" };
       if (kind === "File") Object.assign(params, await upload(file));
-      if (kind === "PostgreSQL")
+      if (kind === "PostgreSQL" || kind === "MySQL")
         params.value = { ...config, port: Number(config.port) };
+      if (kind === "BigQuery") {
+        const { credentials, dataset } = config;
+        let account;
+        try { account = JSON.parse(credentials); }
+        catch { throw Error("Enter valid service account JSON."); }
+        params.value = { dataset, project: account.project_id, email: account.client_email, privateKey: account.private_key };
+      }
       const item = await api("add", params);
       open("");
       await refresh(item.id);
     });
   }
-  function run(q = question, statement = "", t = thread) {
+  function run(q = question, statement = "", t = thread, context = assumptions) {
     work(async () => {
-      const d = await api("ask", { question: q, sql: statement, thread: t });
+      const d = await api("ask", { question: q, sql: statement, thread: t, assumptions: context });
       change(t);
+      revise(d.assumptions || "");
       show(d);
       save((h) => [d.answer, ...h]);
       edit(d.answer.statement);
@@ -374,7 +384,7 @@ function Workspace({ session }) {
               <h1>Bring your data to Studio</h1>
               <p>
                 Start with sample sales, import a spreadsheet or connect
-                PostgreSQL.
+                PostgreSQL, MySQL or BigQuery.
               </p>
               <button
                 className="primary"
@@ -399,11 +409,12 @@ function Workspace({ session }) {
                   <section key={a.id}>
                     <small>{new Date(a.created_at).toLocaleDateString()}</small>
                     <h3>{a.question}</h3>
+                    {a.assumptions && <p>{a.assumptions}</p>}
                     <code>{a.statement}</code>
                     <div className="row">
                       <button
                         disabled={busy}
-                        onClick={() => run(a.question, a.statement, a.thread)}
+                        onClick={() => run(a.question, a.statement, a.thread, a.assumptions || "")}
                       >
                         Run <ArrowRight />
                       </button>
@@ -429,6 +440,9 @@ function Workspace({ session }) {
               ) : (
                 <>
                   <h2>{result.answer.question}</h2>
+                  {result.attempts > 1 && (
+                    <p role="status">SQL corrected after {result.attempts - 1} failed {result.attempts === 2 ? "attempt" : "attempts"}.</p>
+                  )}
                   <Result
                     key={result.answer.id}
                     result={result}
@@ -439,9 +453,26 @@ function Workspace({ session }) {
                       history.find((x) => x.id === result.answer.id)?.pinned
                     }
                   />
+                  <details open={!!result.assumptions} key={result.answer.id + "-context"}>
+                    <summary>Review assumptions</summary>
+                    <textarea
+                      aria-label="Assumptions for this conversation"
+                      className="assumptions"
+                      placeholder="For example, revenue is quantity times price."
+                      maxLength={1000}
+                      disabled={busy}
+                      value={assumptions}
+                      onChange={e => revise(e.target.value)}
+                    />
+                    <button disabled={busy} onClick={() => run(result.answer.question)}>
+                      Regenerate SQL
+                    </button>
+                  </details>
                   <details>
                     <summary>Inspect and edit SQL</summary>
                     <textarea
+                      aria-label="SQL statement"
+                      maxLength={5000}
                       value={sql}
                       onChange={(e) => edit(e.target.value)}
                     />
@@ -463,6 +494,8 @@ function Workspace({ session }) {
               >
                 <input
                   maxLength={1000}
+                  aria-label="Ask about your data"
+                  disabled={busy}
                   value={question}
                   onChange={(e) => ask(e.target.value)}
                   placeholder={
@@ -487,7 +520,7 @@ function Workspace({ session }) {
                 </div>
               )}
               <p className="hint">
-                Questions, recent SQL and schema go to OpenRouter. Review
+                Questions, assumptions, recent SQL and schema go to OpenRouter. Review
                 generated SQL before relying on the results.
               </p>
             </>
@@ -522,8 +555,8 @@ function Workspace({ session }) {
               ))
             ) : (
               <>
-                <div className="row">
-                  {["Sample", "File", "PostgreSQL"].map((k) => (
+                <div className="row source-types">
+                  {["Sample", "File", "PostgreSQL", "MySQL", "BigQuery"].map((k) => (
                     <button
                       className={kind === k ? "primary" : ""}
                       type="button"
@@ -557,12 +590,19 @@ function Workspace({ session }) {
                     />
                   </label>
                 )}
-                {kind === "PostgreSQL" && (
+                {kind === "BigQuery" && (
+                  <>
+                    <p>Use an approved dataset and a dedicated reporting service account. Google may bill queries.</p>
+                    <label>Dataset ID<input required name="dataset" /></label>
+                    <label>Service account JSON<input type="password" autoComplete="off" required name="credentials" /></label>
+                  </>
+                )}
+                {["PostgreSQL", "MySQL"].includes(kind) && (
                   <>
                     <p>Use an approved server and a read-only account.</p>
                     {["host", "port", "database", "user", "password"].map(
                       (n, i) => (
-                        <label key={n}>
+                        <label key={kind + n}>
                           {n}
                           <input
                             required
@@ -571,7 +611,7 @@ function Workspace({ session }) {
                               i === 4 ? "password" : i === 1 ? "number" : "text"
                             }
                             defaultValue={
-                              ["127.0.0.1", "5432", "salesdb", "analyst", ""][i]
+                              ["127.0.0.1", kind === "MySQL" ? "3306" : "5432", "salesdb", "analyst", ""][i]
                             }
                           />
                         </label>
@@ -587,7 +627,7 @@ function Workspace({ session }) {
                 <button className="primary" disabled={busy}>
                   {busy
                     ? "Checking…"
-                    : kind === "PostgreSQL"
+                    : ["PostgreSQL", "MySQL", "BigQuery"].includes(kind)
                       ? "Test and save"
                       : "Add source"}
                   <ArrowRight />

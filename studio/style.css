@@ -441,3 +441,21 @@ form > button {
     padding: 8px;
   }
 }
+
+textarea.assumptions {
+  min-height: 86px;
+  font: inherit;
+  line-height: 1.5;
+  resize: vertical;
+}
+form.composer {
+  display: flex;
+  flex-direction: row;
+}
+form.composer > input {
+  flex: 1 1 auto;
+  width: 100%;
+  color: #153b31;
+}
+
+.source-types { flex-wrap: wrap; gap: 4px; }

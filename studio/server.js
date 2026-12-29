@@ -1,14 +1,15 @@
+import { fileURLToPath } from "node:url";
 import express from "express";
 import { createClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
 import {
   clean,
   connect,
-  generate,
+  answerQuestion,
+  ModelError,
   open,
   sample,
   seal,
-  validate,
 } from "./engine.js";
 const app = express();
 const {
@@ -18,7 +19,7 @@ const {
 } = process.env;
 const key = Buffer.from(STUDIO_KEY || "", "hex");
 const configured = Boolean(url && publishable && key.length === 32);
-app.use(express.static("dist"));
+app.use(express.static(fileURLToPath(new URL("./dist/", import.meta.url))));
 app.get("/config", (_, res) =>
   res.json(configured ? { url, publishable } : {}),
 );
@@ -65,20 +66,14 @@ app.post("/api", express.json({ limit: "2mb" }), async (req, res) => {
       error =
         "Check the name, file size and unique headers, or the PostgreSQL target and credentials.";
       const sourceId = randomUUID();
-      const data =
-        kind === "Sample"
-          ? sample
-          : kind === "PostgreSQL"
-            ? value
-            : clean(value);
-      if (
-        !name?.trim() ||
-        name.length > 80 ||
-        !["PostgreSQL", "Sample", "Excel", "CSV"].includes(kind) ||
-        (kind === "PostgreSQL" && Array.isArray(value))
-      )
-        throw Error();
+      const remote = ["PostgreSQL", "MySQL", "BigQuery"].includes(kind);
+      if (!name?.trim() || name.length > 80 ||
+          (!remote && !["Sample", "Excel", "CSV"].includes(kind)) ||
+          (remote && (!value || typeof value !== "object" || Array.isArray(value)))) throw Error();
+      const data = kind === "Sample" ? sample : remote ? { ...value, driver: kind } : clean(value);
+      if (remote) error = "Check the approved target, credentials and database permissions.";
       await connect(data, () => true);
+      error = "Could not save the source. Check your Supabase migrations.";
       const payload = seal(data, owner + sourceId, key);
       await run(
         sources().insert({
@@ -125,43 +120,34 @@ app.post("/api", express.json({ limit: "2mb" }), async (req, res) => {
         throw Error();
       const previous = (await run(history().eq("thread", thread).limit(4)))
         .reverse()
-        .map(({ question, statement }) => ({ question, statement }));
-      error = "Model unavailable. Check your OpenRouter key, model and quota.";
-      const raw = sql || (await generate(schema, dialect, question, previous));
-      error =
-        "Could not run this query. Try a simpler SELECT using the schema.";
-      const statement = validate(
-        raw,
-        schema.map((t) => t.name),
-        Array.isArray(data),
+        .map(({ question, statement, assumptions }) => ({ question, statement, assumptions }));
+      error = "Could not run this query. Check the schema or simplify your question.";
+      const { rows, statement, assumptions, attempts } = await answerQuestion(
+        { schema, execute, dialect },
+        { question, history: previous, sql, assumptions: req.body.assumptions },
       );
-      const rows = await execute(statement);
       if (Buffer.byteLength(JSON.stringify(rows)) > 1500000) {
         error = "Result too large. Select fewer columns or aggregate.";
         throw Error();
       }
       error = "Could not save your question.";
-      const answer = await run(
-        answers()
-          .insert({
-            owner,
-            source_id: id,
-            thread,
-            question,
-            statement,
-            elapsed_ms: Date.now() - start,
-          })
-          .select()
-          .single(),
-      );
-      return { answer, rows: rows.slice(0, 200), limited: rows.length > 200 };
+      const record = { owner, source_id: id, thread, question, statement, elapsed_ms: Date.now() - start };
+      const save = fields => answers().insert(fields).select().single();
+      // Older installs can still run until the additive migration is applied.
+      const saved = await save({ ...record, assumptions });
+      const answer = saved.error?.code === "PGRST204" && saved.error.message?.includes("assumptions")
+        ? await run(save(record))
+        : await run(saved);
+      return { answer, assumptions, attempts, rows: rows.slice(0, 200), limited: rows.length > 200 };
     });
     res.json(result);
-  } catch {
+  } catch (cause) {
+    if (cause instanceof ModelError)
+      return res.status(502).json({ error: "Check your OpenRouter key, model and quota." });
     res.status(400).json({ error });
   }
 });
-app.listen(
+export const server = app.listen(
   Number(process.env.PORT || 3000),
   process.env.STUDIO_HOST || "127.0.0.1",
   () => console.log("Studio listening on port", process.env.PORT || 3000),

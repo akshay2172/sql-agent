@@ -1,21 +1,29 @@
 # SQL Agent
 
-Forked from [DSensei by empower-ai](https://github.com/empower-ai/sql-agent). The original TypeScript agent, data-source adapters, Next.js web UI and Slack integration are retained in `src/`. Studio adds a multi-user web experience with Supabase, OpenRouter, PostgreSQL, CSV/XLSX and saved queries. Studio is currently a separate implementation, not a replacement for the original source tree.
+Based on [DSensei by empower-ai](https://github.com/empower-ai/sql-agent). One web server serves the React interface and authenticated API. The API uses the TypeScript query cycle extracted from the original agent in `src/agent/`, with a separate source and conversation for each user. The web package in `studio/` contains the UI, server and runtime dependencies.
 
 ## Run from the repository root
 
-Use Node.js 24. Follow the [Studio setup guide](studio/README.md) and keep Studio's settings in `studio/.env`.
+Use Node.js 24 and follow the [setup guide](studio/README.md). For an existing installation, keep your original STUDIO_KEY and apply [migration 002](studio/supabase/migrations/202612290002_sources.sql) once in the same Supabase project. The server reads `.env` and then `studio/.env`. Settings in the latter take precedence over the root file. Environment variables set in the shell take precedence over both.
 
 ```cmd
 npm run setup
+npm test
 npm run prod
 ```
 
-If you previously moved Studio's environment file to the repository root, copy the Studio configuration back to `studio/.env` (preserve the original STUDIO_KEY). Back up both files first. Existing Supabase data and migrations do not need to be recreated.
+Open http://localhost:3000, select a source, and ask a question. Review the assumptions, change them and choose **Regenerate SQL**, or edit and run the SQL directly. Regeneration can make up to three OpenRouter calls. Manually supplied SQL runs once without model assistance.
 
-The root scripts delegate to Studio. The original application remains available through the `legacy:*` scripts with its own dependencies and root configuration. It has not been migrated to the Studio authentication/data-ownership model. Do not expose the original routes alongside Studio on a public host.
+## How the application works
+
+- `studio/server.js` verifies the Supabase session, loads the owner's encrypted source, retrieves recent history for the thread and saves the result metadata.
+- `src/agent/query-cycle.ts` parses assumptions and SQL and manages automatic correction. Both the web API and the original DataQuestionAgent use it. The web API validates every SQL attempt before execution.
+- `studio/engine.js` handles OpenRouter, schema retrieval, uploads, SQLite and PostgreSQL. `src/datasource/reporting.mjs` handles approved database targets and per-request MySQL and BigQuery connections.
+- The previous Next.js UI, optional Slack handlers and single-source configuration remain available for compatibility. The main server does not launch those routes. They do not implement the web app's per-user authorization. The original embedding indexes remain disabled.
 
 ## Original application documentation
+
+The upstream instructions below describe the original implementation only. Use the setup guide above for this version.
 
 # <img valign="middle" src="https://github.com/logunify/dsensei/blob/main/docs/images/logo.png" width="65" height="65"/>   DSensei
 

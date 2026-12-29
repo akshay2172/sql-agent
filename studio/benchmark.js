@@ -1,4 +1,4 @@
-import { sample, connect, validate, generate } from "./engine.js";
+import { sample, connect, answerQuestion } from "./engine.js";
 if (!process.env.LLM_API_KEY) throw Error("Configure LLM_API_KEY first");
 const cases = [
   ["Total revenue (sum of quantity times price)", 960000],
@@ -12,12 +12,9 @@ await connect(sample, async (schema, run, dialect) => {
   for (const [question, expected] of cases) {
     const start = Date.now();
     try {
-      const sql = validate(
-        await generate(schema, dialect, question),
-        ["sales"],
-        true,
+      const { rows, statement: sql } = await answerQuestion(
+        { schema, execute: run, dialect }, { question },
       );
-      const rows = run(sql);
       const ok =
         rows.length === 1 &&
         Object.keys(rows[0]).length === 1 &&

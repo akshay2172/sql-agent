@@ -1,11 +1,11 @@
 {
   "scripts": {
     "setup": "npm --prefix studio ci",
-    "prod": "npm --prefix studio run prod",
-    "start": "npm --prefix studio start",
+    "prod": "npm run build && npm start",
+    "start": "node --env-file-if-exists=.env --env-file-if-exists=studio/.env studio/server.js",
     "build": "npm --prefix studio run build",
     "test": "npm --prefix studio test",
-    "benchmark": "npm --prefix studio run benchmark",
+    "benchmark": "node --env-file-if-exists=.env --env-file-if-exists=studio/.env studio/benchmark.js",
     "legacy:start": "nodemon",
     "legacy:build": "next build src/web",
     "legacy:dev": "next dev src/web",
@@ -14,7 +14,7 @@
     "legacy:clean": "rm -rf src/web/.next dist"
   },
   "engines": {
-    "node": ">=18.0.0"
+    "node": ">=24"
   },
   "devDependencies": {
     "@mozilla/readability": "^0.4.4",
@@ -101,5 +101,7 @@
     "tunnel-ssh": "^5.0.5",
     "uuid": "^9.0.0",
     "winston": "^3.8.2"
-  }
+  },
+  "name": "sql-agent",
+  "private": true
 }
