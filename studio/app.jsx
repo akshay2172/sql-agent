@@ -23,6 +23,41 @@ import {
 import Papa from "papaparse";
 import "./style.css";
 const QueryEditor = React.lazy(() => import("./QueryEditor.jsx"));
+class PanelBoundary extends React.Component {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  render() { return this.state.failed ? this.props.fallback : this.props.children; }
+}
+
+function BasicEditor({ statement, busy, run }) {
+  const [value, update] = state(statement);
+  const [message, feedback] = state("");
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(value);
+      feedback("Copied");
+    } catch { feedback("Select the text and copy it manually."); }
+  }
+  return <section>
+    <p>Using the basic SQL editor. Refresh to retry syntax highlighting.</p>
+    <textarea aria-label="SQL editor" value={value} maxLength={5000}
+      onChange={e => { update(e.target.value); feedback(""); }} />
+    <div className="row">
+      <button onClick={copy}>Copy SQL</button>
+      <button disabled={busy || !value.trim()} onClick={() => run(value)}>Run SQL</button>
+      <span role="status">{message}</span>
+    </div>
+  </section>;
+}
+
+function SqlPanel(props) {
+  return <PanelBoundary fallback={<BasicEditor {...props}/>}>
+    <React.Suspense fallback={<pre>{props.statement}</pre>}>
+      <QueryEditor {...props}/>
+    </React.Suspense>
+  </PanelBoundary>;
+}
+
 const brand = (
   <div className="brand">
     <img src="/mark.svg" />
@@ -273,6 +308,8 @@ function Workspace({ session }) {
       setPending({q, manual: !!statement});
       try {
       const d = await api("ask", { question: q, sql: statement, thread: t, assumptions: context });
+      if (!d?.answer?.id || typeof d.answer.statement !== "string" || !Array.isArray(d.rows))
+        throw Error("Incomplete query response. Please try again.");
       change(t);
       revise(d.assumptions || "");
       show(d);
@@ -453,13 +490,12 @@ function Workspace({ session }) {
                 return <div className="turn" key={turn.answer.id} ref={current && !pending ? latest : null}>
                   <div className="bubble">{turn.answer.question}</div>
                   <div className="agent-name"><img alt="" src="/mark.svg"/> SQL Agent</div>
-                  <React.Suspense fallback={<pre>{turn.answer.statement}</pre>}>
-                    <QueryEditor statement={turn.answer.statement} kind={source.kind} busy={busy}
+                  <SqlPanel statement={turn.answer.statement} kind={source.kind} busy={busy}
                       run={text => run(turn.answer.question, text, thread, turn.assumptions || "")}/>
-                  </React.Suspense>
                   {result.attempts > 1 && (
                     <p role="status">SQL corrected after {result.attempts - 1} failed {result.attempts === 2 ? "attempt" : "attempts"}.</p>
                   )}
+                  <PanelBoundary fallback={<p role="alert">Unable to display these rows. The SQL is still available above.</p>}>
                   <Result
                     key={result.answer.id}
                     result={result}
@@ -470,6 +506,7 @@ function Workspace({ session }) {
                       history.find((x) => x.id === result.answer.id)?.pinned
                     }
                   />
+                  </PanelBoundary>
                   {current && <details open={false} key={result.answer.id + "-context"}>
                     <summary>Review assumptions</summary>
                     <textarea
@@ -534,11 +571,13 @@ function Workspace({ session }) {
               </p>
             </>
           )}
-          {busy && <p role="status">Working…</p>}
+          {busy && !pending && <p role="status">Working…</p>}
         </article>
       </main>
       {modal && (
-        <div className="overlay">
+        <dialog className="overlay" aria-label={modal}
+          ref={el => { if (el && !el.open) el.showModal(); }}
+          onCancel={() => { open(""); notice(""); }}>
           <form className="dialog" onSubmit={add}>
             <div className="row">
               <h2>{modal}</h2>
@@ -644,7 +683,7 @@ function Workspace({ session }) {
               </>
             )}
           </form>
-        </div>
+        </dialog>
       )}
     </div>
   );
