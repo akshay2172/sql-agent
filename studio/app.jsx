@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import Papa from "papaparse";
 import "./style.css";
+const QueryEditor = React.lazy(() => import("./QueryEditor.jsx"));
 const brand = (
   <div className="brand">
     <img src="/mark.svg" />
@@ -181,7 +182,12 @@ function Workspace({ session }) {
     [modal, open] = state(""),
     [kind, choose] = state("Sample"),
     [assumptions, revise] = state(""),
-    [sql, edit] = state("");
+    [turns, setTurns] = state([]),
+    [pending, setPending] = state(null);
+  const latest = React.useRef(null);
+  useEffect(() => {
+    if (pending || result) latest.current?.scrollIntoView({block:"start"});
+  }, [pending, result]);
   const source = sources.find((s) => s.id === id);
   async function api(action, params = {}) {
     const r = await fetch("/api", {
@@ -215,7 +221,7 @@ function Workspace({ session }) {
   function reset() {
     show(null);
     ask("");
-    edit("");
+    setTurns([]);
     revise("");
     change(crypto.randomUUID());
     view("Explore");
@@ -263,14 +269,17 @@ function Workspace({ session }) {
   }
   function run(q = question, statement = "", t = thread, context = assumptions) {
     work(async () => {
+      view("Explore");
+      setPending({q, manual: !!statement});
+      try {
       const d = await api("ask", { question: q, sql: statement, thread: t, assumptions: context });
       change(t);
       revise(d.assumptions || "");
       show(d);
       save((h) => [d.answer, ...h]);
-      edit(d.answer.statement);
+      setTurns(old => [...(thread === t ? old : []), d]);
       ask("");
-      view("Explore");
+      } finally { setPending(null); }
     });
   }
   function pin(a) {
@@ -373,7 +382,7 @@ function Workspace({ session }) {
           )}
         </header>
         <article>
-          {!modal && error && (
+          {!modal && error && (!source || mode !== "Explore") && (
             <p className="error" role="alert">
               {error}
             </p>
@@ -428,7 +437,7 @@ function Workspace({ session }) {
             </>
           ) : (
             <>
-              {!result ? (
+              {!result && !pending && (
                 <div className="empty">
                   <img src="/mark.svg" />
                   <h1>What would you like to explore?</h1>
@@ -437,9 +446,17 @@ function Workspace({ session }) {
                     {schema.length === 1 ? "table" : "tables"}
                   </p>
                 </div>
-              ) : (
-                <>
-                  <h2>{result.answer.question}</h2>
+              )}
+              {turns.map((turn, i) => {
+                const result = turn;
+                const current = i === turns.length - 1;
+                return <div className="turn" key={turn.answer.id} ref={current && !pending ? latest : null}>
+                  <div className="bubble">{turn.answer.question}</div>
+                  <div className="agent-name"><img alt="" src="/mark.svg"/> SQL Agent</div>
+                  <React.Suspense fallback={<pre>{turn.answer.statement}</pre>}>
+                    <QueryEditor statement={turn.answer.statement} kind={source.kind} busy={busy}
+                      run={text => run(turn.answer.question, text, thread, turn.assumptions || "")}/>
+                  </React.Suspense>
                   {result.attempts > 1 && (
                     <p role="status">SQL corrected after {result.attempts - 1} failed {result.attempts === 2 ? "attempt" : "attempts"}.</p>
                   )}
@@ -447,13 +464,13 @@ function Workspace({ session }) {
                     key={result.answer.id}
                     result={result}
                     pin={() =>
-                      pin(history.find((x) => x.id === result.answer.id))
+                      pin(history.find((x) => x.id === result.answer.id) || result.answer)
                     }
                     pinned={
                       history.find((x) => x.id === result.answer.id)?.pinned
                     }
                   />
-                  <details open={!!result.assumptions} key={result.answer.id + "-context"}>
+                  {current && <details open={false} key={result.answer.id + "-context"}>
                     <summary>Review assumptions</summary>
                     <textarea
                       aria-label="Assumptions for this conversation"
@@ -467,24 +484,16 @@ function Workspace({ session }) {
                     <button disabled={busy} onClick={() => run(result.answer.question)}>
                       Regenerate SQL
                     </button>
-                  </details>
-                  <details>
-                    <summary>Inspect and edit SQL</summary>
-                    <textarea
-                      aria-label="SQL statement"
-                      maxLength={5000}
-                      value={sql}
-                      onChange={(e) => edit(e.target.value)}
-                    />
-                    <button
-                      disabled={busy || !sql.trim()}
-                      onClick={() => run(result.answer.question, sql)}
-                    >
-                      Run edited SQL
-                    </button>
-                  </details>
-                </>
-              )}
+                  </details>}
+                </div>;
+              })}
+              {pending && <div className="turn" ref={latest}>
+                <div className="bubble">{pending.q}</div>
+                <div role="status" className="agent-name thinking"><img alt="" src="/mark.svg"/>
+                  SQL Agent · {pending.manual ? "Running SQL" : "Working"}<span>•••</span>
+                </div>
+              </div>}
+              {error && !modal && <p role="alert" className="error">{error}</p>}
               <form
                 className="composer"
                 onSubmit={(e) => {
@@ -496,7 +505,7 @@ function Workspace({ session }) {
                   maxLength={1000}
                   aria-label="Ask about your data"
                   disabled={busy}
-                  value={question}
+                  value={pending ? "" : question}
                   onChange={(e) => ask(e.target.value)}
                   placeholder={
                     result ? "Ask a follow-up…" : "Ask about your data…"
@@ -510,7 +519,7 @@ function Workspace({ session }) {
                   <ArrowUp />
                 </button>
               </form>
-              {!result && (
+              {!result && !pending && (
                 <div className="suggest">
                   {suggestions.map((q) => (
                     <button key={q} disabled={busy} onClick={() => ask(q)}>

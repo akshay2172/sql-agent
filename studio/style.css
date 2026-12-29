@@ -459,3 +459,22 @@ form.composer > input {
 }
 
 .source-types { flex-wrap: wrap; gap: 4px; }
+.turn { margin: 0 0 36px; scroll-margin-top: 18px; min-width: 0; }
+.bubble { margin: 0 0 22px auto; width: fit-content; max-width: 84%; padding: 12px 18px; background: #dff2da; border-radius: 20px 20px 4px 20px; overflow-wrap: anywhere; white-space: pre-wrap; }
+.agent-name { display:flex; align-items:center; gap:10px; font-weight:650; margin: 12px 0; }
+.agent-name img { width:32px; height:32px; }
+.thinking { min-height:60px; }
+.thinking span { letter-spacing:3px; }
+@media (prefers-reduced-motion:no-preference) {
+  .thinking img,.thinking span {animation:working 1s ease-in-out infinite alternate}
+  @keyframes working {from {opacity:.5; transform:scale(.92)} to {opacity:1; transform:scale(1.06)}}
+}
+.query-box { background:#20242c; color:#e3ecea; border-radius:14px; overflow:hidden; margin:12px 0; }
+.query-tools { padding:6px 12px; font-size:12px; gap:4px; }
+.query-tools button {padding:7px 8px; font-size:13px; white-space:nowrap}
+.query-tools strong {letter-spacing:1px; color:#b9ee95}
+.query-tools:last-child button { color:#b9ee95; }
+.query-box .cm-editor {font-size:14px; padding:8px 0}
+.query-box .cm-scroller {line-height:1.65; font-family:Consolas,monospace}
+.turn pre {overflow:auto}
+.turn ~ .composer {position:sticky; bottom:12px; z-index:5; box-shadow:0 4px 22px #10392f20}
