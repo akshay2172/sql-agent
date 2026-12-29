@@ -1,6 +1,13 @@
 # SQL Agent
 
-**[Open the new Studio setup guide](studio/README.md)** for Supabase sign-in, encrypted PostgreSQL connections, CSV/XLSX imports, OpenRouter analytics and saved queries. Run the new app from `studio/` with Node 24. It has its own environment file and database migration.
+**[Open the new Studio setup guide](studio/README.md)** for Supabase sign-in, encrypted PostgreSQL connections, CSV/XLSX imports, OpenRouter analytics and saved queries. Use Node 24. Studio is the default application from the repository root. Its configuration remains in `studio/.env`.
+
+```cmd
+npm run setup
+npm run prod
+```
+
+`npm run setup` installs Studio dependencies. The original application remains available through the `legacy:*` scripts.
 
 ## Legacy application
 
