@@ -1,11 +1,17 @@
 {
   "scripts": {
-    "start": "nodemon",
-    "build": "next build src/web",
-    "dev": "next dev src/web",
-    "prod": "next build src/web && tsc -b && set NODE_ENV=production && node -r dotenv/config dist/index.js",
-    "test": "ts-node ./src/test.ts",
-    "clean": "rm -rf src/web/.next dist"
+    "setup": "npm --prefix studio ci",
+    "prod": "npm --prefix studio run prod",
+    "start": "npm --prefix studio start",
+    "build": "npm --prefix studio run build",
+    "test": "npm --prefix studio test",
+    "benchmark": "npm --prefix studio run benchmark",
+    "legacy:start": "nodemon",
+    "legacy:build": "next build src/web",
+    "legacy:dev": "next dev src/web",
+    "legacy:prod": "next build src/web && tsc -b && set NODE_ENV=production && node -r dotenv/config dist/index.js",
+    "legacy:test": "ts-node ./src/test.ts",
+    "legacy:clean": "rm -rf src/web/.next dist"
   },
   "engines": {
     "node": ">=18.0.0"
