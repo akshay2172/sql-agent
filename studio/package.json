@@ -1,0 +1,12 @@
+{
+  "name": "sql-agent-studio",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "npm --prefix .. run build",
+    "start": "npm --prefix .. start",
+    "prod": "npm --prefix .. run prod",
+    "test": "npm --prefix .. test",
+    "benchmark": "npm --prefix .. run benchmark"
+  }
+}

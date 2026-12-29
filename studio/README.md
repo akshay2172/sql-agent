@@ -48,6 +48,4 @@ npm test runs offline checks. npm run benchmark sends five sample questions to O
 
 From the repository root run `docker build -t sql-agent-studio .` and `docker run --rm --env-file studio/.env -p 127.0.0.1:3000:3000 sql-agent-studio`. Use Sample or File to begin. The default 127.0.0.1 PostgreSQL target is for a native Node process, as the container has its own loopback.
 
-## Attribution
 
-Based on [DSensei by empower-ai](https://github.com/empower-ai/sql-agent). See the [GPL-3.0 license](../LICENSE).
