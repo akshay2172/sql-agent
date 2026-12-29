@@ -2,8 +2,6 @@
 
 Ask questions about your data in plain English. SQL Agent turns a question into SQL, shows the assumptions it made, runs the query, and shows the result as a table or chart.
 
-It is based on [DSensei by empower-ai](https://github.com/empower-ai/sql-agent).
-
 ## Features
 
 - Connect a sample dataset, a CSV or XLSX file, or a PostgreSQL, MySQL or BigQuery database.
