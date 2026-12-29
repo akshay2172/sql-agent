@@ -1,3 +1,11 @@
+# SQL Agent
+
+**[Open the new Studio setup guide](studio/README.md)** for Supabase sign-in, encrypted PostgreSQL connections, CSV/XLSX imports, OpenRouter analytics and saved queries. Run the new app from `studio/` with Node 24. It has its own environment file and database migration.
+
+## Legacy application
+
+The original single-source application is based on [DSensei by empower-ai](https://github.com/empower-ai/sql-agent). The following upstream notes are retained for reference and do not describe Studio or the fork's OpenRouter changes.
+
 # <img valign="middle" src="https://github.com/logunify/dsensei/blob/main/docs/images/logo.png" width="65" height="65"/>   DSensei
 
 [![slack](https://img.shields.io/badge/SlackDemo-@DSensei-brightgreen.svg?logo=slack)](https://join.slack.com/t/dsensei-demo/shared_invite/zt-1tt55ia3p-jMlofj8YHGnCMjuu30vJeg)
